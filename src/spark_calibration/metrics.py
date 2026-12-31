@@ -4,6 +4,13 @@ import pyspark.sql.functions as F
 from pyspark.sql.dataframe import DataFrame
 
 
+def _format_delta(baseline, calibrated):
+    """Format relative change; it is undefined for a zero baseline."""
+    if baseline == 0:
+        return "N/A"
+    return f"{round((calibrated / baseline - 1) * 100, 2)}%"
+
+
 def display_classification_calib_metrics(df: DataFrame):
     """Print pre and post calibration metrics for comparison
 
@@ -34,7 +41,7 @@ def display_classification_calib_metrics(df: DataFrame):
     print(f"model brier score loss: {model_bs}")
     print(f"calibrated model brier score loss: {iso_bs}")
 
-    print(f"delta: {round((iso_bs/model_bs - 1) * 100, 2)}%")
+    print(f"delta: {_format_delta(model_bs, iso_bs)}")
     iso_ll = df.select(
         F.avg(
             -F.col("label") * F.log(F.col("prediction"))
@@ -46,7 +53,7 @@ def display_classification_calib_metrics(df: DataFrame):
 
     print(f"model log loss: {model_ll}")
     print(f"calibrated model log loss: {iso_ll}")
-    print(f"delta: {round((iso_ll/model_ll - 1) * 100, 2)}%")
+    print(f"delta: {_format_delta(model_ll, iso_ll)}")
     iso_aucpr = BinaryClassificationEvaluator(
         rawPredictionCol="prediction", metricName="areaUnderPR"
     ).evaluate(df)
@@ -55,7 +62,7 @@ def display_classification_calib_metrics(df: DataFrame):
 
     print(f"model aucpr: {model_aucpr}")
     print(f"calibrated model aucpr: {iso_aucpr}")
-    print(f"delta: {round((iso_aucpr/model_aucpr - 1) * 100, 2)}%")
+    print(f"delta: {_format_delta(model_aucpr, iso_aucpr)}")
     iso_roc_auc = BinaryClassificationEvaluator(
         rawPredictionCol="prediction", metricName="areaUnderROC"
     ).evaluate(df)
@@ -64,4 +71,4 @@ def display_classification_calib_metrics(df: DataFrame):
 
     print(f"model roc_auc: {model_roc_auc}")
     print(f"calibrated model roc_auc: {iso_roc_auc}")
-    print(f"delta: {round((iso_roc_auc/model_roc_auc - 1) * 100, 2)}%")
+    print(f"delta: {_format_delta(model_roc_auc, iso_roc_auc)}")
