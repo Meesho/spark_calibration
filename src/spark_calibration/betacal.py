@@ -214,7 +214,7 @@ class Betacal:
 
     def _validate_score_range(self, df: DataFrame, score_col: str) -> None:
         """
-        Validate that scores are within valid range (0,1).
+        Validate that non-null scores are within valid range [0,1].
 
         Args:
             df (DataFrame): Input dataframe.
@@ -226,6 +226,12 @@ class Betacal:
         stats = df.select(
             F.min(score_col).alias("min"), F.max(score_col).alias("max")
         ).collect()[0]
+
+        # Spark returns null extrema when there are no non-null scores.
+        # Fit rejects all-null training data in _handle_null_values, while
+        # predict supports null scores and empty DataFrames.
+        if stats.min is None or stats.max is None:
+            return
 
         if stats.min < 0 or stats.max > 1:
             raise ValueError(
